@@ -1,0 +1,69 @@
+# Algorithmic Fairness Audit & Bias Mitigation Toolkit
+
+College project by **Meet Sethi (12518074)**, **Divyansh Uppal (12515828)** and **Aryan (12518991)**.
+
+Audits binary classifiers for bias (demographic parity, equal opportunity, equalized odds, predictive parity),
+shows the trade-offs between them, and compares **pre-, in- and post-processing** mitigation methods.
+All tools are free: Python, scikit-learn, Fairlearn, matplotlib, Streamlit, Jupyter.
+
+## Setup in VS Code
+
+1. Install Python 3.10+ and VS Code, then open this folder (`File > Open Folder`).
+2. Open a terminal (`Ctrl+``) and create the environment:
+   - Windows: `py -m venv .venv` then `.venv\Scripts\activate`
+   - macOS/Linux: `python3 -m venv .venv` then `source .venv/bin/activate`
+3. `pip install -r requirements.txt`
+4. `Ctrl+Shift+P` > **Python: Select Interpreter** > pick `.venv`. Accept the recommended extensions popup.
+   (On Windows, edit `.vscode/settings.json` and change the interpreter path to `${workspaceFolder}/.venv/Scripts/python.exe`.)
+
+## Run it
+
+| What | Command (or press F5 and choose the launch config) |
+|---|---|
+| Tests | `pytest` |
+| Experiments | `python run_experiments.py --dataset synthetic --seeds 3` |
+| Real data | `--dataset adult` / `german` / `compas` (downloads on first run, needs internet) |
+| Other models | `--model gbm` or `--model rf` |
+| Dashboard | `streamlit run app.py` |
+| Notebook | open `notebooks/demo.ipynb` and run the cells |
+
+Results (CSV tables and PNG plots) are saved in `results/`.
+If any selected mitigation method fails, the experiment stops with an error instead of saving a partial comparison.
+
+## Project layout
+
+```
+fairaudit/metrics.py      fairness metrics, violation flags, bootstrap CIs
+fairaudit/data.py         loaders: synthetic, Adult, German Credit, COMPAS; 70/15/15 split
+fairaudit/mitigation.py   reweighing, disparate impact remover, exponentiated gradient,
+                          adversarial debiasing, threshold optimizer, reject option classification
+fairaudit/tradeoff.py     threshold sweep showing criteria conflicting
+fairaudit/experiments.py  multi-seed comparison, summary tables, plots
+run_experiments.py        command-line runner
+app.py                    Streamlit dashboard
+tests/                    pytest unit tests
+notebooks/demo.ipynb      walkthrough notebook
+```
+
+## Conventions
+
+- `y = 1` is the favourable outcome (hired, approved, low risk). `A = 1` is the privileged group.
+- The sensitive attribute is excluded from features (`baseline`); `baseline_aware` includes it, to test the claim that "removing the attribute is not enough".
+- Mitigation that tunes thresholds (post-processing) uses the validation split; the scaler is fitted on train only.
+- Fairness gaps are absolute differences between groups; lower is fairer. Default tolerance is 0.05.
+
+## Datasets
+
+| Name | Task | Sensitive attribute |
+|---|---|---|
+| synthetic | hiring, adjustable bias strength | group |
+| adult | income > 50K | sex |
+| german | loan approval | age (>= 25) |
+| compas | recidivism risk (favourable = no reoffence) | race (Caucasian vs African-American) |
+
+## Notes for the report
+
+- Section 7 tables: copy numbers from `results/*_summary.csv` and insert the PNG plots.
+- The adversarial debiaser is a compact numpy implementation targeting demographic parity (no PyTorch or AIF360 needed).
+- ROC (reject option classification) is implemented from scratch and tuned for equal opportunity.
+- Do not claim a model is "fair" from these audits; discuss limitations as in report Section 9.
